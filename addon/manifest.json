@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Venue Year Prefix",
+  "version": "1.0.1",
+  "description": "Add a [Venue Year] prefix to new items in My Library using local Zotero metadata.",
+  "applications": {
+    "zotero": {
+      "id": "venue-year-prefix@local.zotero",
+      "update_url": "https://raw.githubusercontent.com/yuCoryx/zotero-venue-year-prefix/main/updates.json",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.0.*"
+    }
+  },
+  "homepage_url": "https://github.com/yuCoryx/zotero-venue-year-prefix"
+}
