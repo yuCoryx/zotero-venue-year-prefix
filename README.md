@@ -2,7 +2,11 @@
 
 A Zotero 10.0.x add-on that prefixes newly added titles with the publication venue and year.
 
-**Example**
+## Example
+
+![A Zotero DOI import showing the publisher's title and the same title saved with an EMNLP 2025 prefix.](docs/doi-import-example.png)
+
+This example shows the result of importing a [paper from the EMNLP 2025 proceedings](https://aclanthology.org/2025.emnlp-industry.170/) by DOI.
 
 - `Paper title` becomes `[ACL 2025] Paper title`
 - An EMNLP Findings paper uses `[EMNLP 2026 Findings]`
