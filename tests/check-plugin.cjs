@@ -75,7 +75,7 @@ const errors = [];
 const requests = [];
 function makeItem(id, {past = false, libraryID = 1, regular = true, deleted = false, conferenceName = 'ACL 2025'} = {}) {
   return {
-    itemTypeID: 1, dateAdded: new Date(Date.now() + (past ? -5000 : 1000)), libraryID, deleted,
+    id, key: "KEY" + id, itemTypeID: 1, dateAdded: new Date(Date.now() + (past ? -5000 : 1000)), libraryID, deleted,
     fields: {title: 'Paper ' + id, date: '2025', conferenceName},
     isRegularItem() { return regular; },
     getCreatorsJSON() { return [{creatorType:'author', firstName:'Edward J.', lastName:'Hu'}]; },
@@ -87,6 +87,7 @@ function makeItem(id, {past = false, libraryID = 1, regular = true, deleted = fa
 const bootstrap = {
   Services: {scriptloader: {loadSubScript(file, globals) { load(file, globals); }}},
   Zotero: {
+    getMainWindows: () => [],
     Prefs: {get: key => prefs.get(key), set: (key, value) => prefs.set(key, value)},
     Notifier: {
       registerObserver: (value, types, name) => { observer = value; registration = {types, name}; return 'mock'; },
@@ -174,3 +175,4 @@ load('bootstrap.js', bootstrap);
   assert.deepEqual(errors, []);
   console.log('Formatter, OpenAlex matching, and Zotero observer checks passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

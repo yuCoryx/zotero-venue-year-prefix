@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const lib={};vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../addon/ccf-catalog.js'),'utf8'),lib);
+const c=lib.CCFCatalog;assert.equal(c.count,681);
+assert.equal(c.search('Ne')[0].value,'NeurIPS');assert.equal(c.search('neurips')[0].rank,'A');
+assert.equal(c.search('learning representations')[0].value,'ICLR');
+assert.equal(c.search('ICML')[0].value,'ICML');assert.equal(c.search('tpami')[0].kind,'期刊');
+assert.equal(c.search('JCOMPLEXITY')[0].value,'JCOMPLEXITY');
+assert.equal(c.search('my invented conference').length,0);assert.equal(c.search('').length,0);
+assert.ok(c.search('a').length<=8);const before=JSON.stringify(c.search('Ne'));c.search('not in ccf');assert.equal(JSON.stringify(c.search('Ne')),before);
+console.log('PASS CCF 681-entry catalogue, prefix/full-name/case matching, result limit and no custom history');

@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const lib={};for(const f of ['venue.js','ccf-catalog.js','title-search.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../addon',f),'utf8'),lib);
+const input={title:'Graph Neural Network Explanations are Fragile',authors:['Zhong Li']};
+const work=(extra={})=>({title:input.title,publication_year:2025,type:'article',primary_location:{version:'publishedVersion',source:{type:'conference',display_name:'ICML'}},authorships:[{author:{display_name:'Zhong Li'}}],...extra});
+let urls=[];const search=(works,override={})=>lib.TitleSearch.find({...input,...override},async url=>{urls.push(url);return {results:works};},lib.CCFCatalog);
+(async()=>{
+ assert.equal((await search([work()])).title,'[ICML 2025] '+input.title);assert.equal(urls.length,1);assert.match(urls[0],/^works\?/);assert.ok(!urls[0].includes('type:conference-paper'));assert.ok(!urls[0].includes('arxiv'));
+ assert.equal((await search([work({authorships:[{raw_author_name:'Li, Zhong'}]})])).title,'[ICML 2025] '+input.title);
+ assert.equal((await search([work({title:'Other paper'})])).title,'');
+ assert.equal((await search([work({authorships:[{author:{display_name:'Another Author'}}]})])).title,'');
+ assert.match((await search([work()],{authors:[]})).reason,/已按标题查询.*完整作者/);
+ assert.equal((await search([work()],{authors:['Li']})).title,'');
+ assert.equal((await search([work({primary_location:{version:'submittedVersion',source:{type:'conference',display_name:'ICML'}}})])).title,'');
+ assert.equal((await search([work({primary_location:{version:'publishedVersion',source:{type:'repository',display_name:'arXiv'}}})])).title,'');
+ assert.match((await search([work(),work({publication_year:2026})])).reason,/冲突/);
+ const journal=work({primary_location:{version:'publishedVersion',source:{type:'journal',display_name:'IEEE Transactions on Pattern Analysis and Machine Intelligence'}}});
+ assert.equal((await search([journal])).title,'[TPAMI 2025] '+input.title);
+ assert.equal((await search([work({primary_location:{version:'publishedVersion',source:{type:'journal',display_name:'Nature'}}})])).title,'[Nature 2025] '+input.title);
+ await assert.rejects(()=>lib.TitleSearch.find(input,async()=>{throw new Error('offline');},lib.CCFCatalog),/offline/);
+ console.log('12 title-search cases passed: no ID, authors, ambiguity, publication evidence and journals.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
