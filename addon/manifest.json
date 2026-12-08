@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Venue Year Prefix",
-  "version": "1.0.1",
-  "description": "Add a [Venue Year] prefix to new items in My Library using local Zotero metadata.",
+  "version": "1.1.0",
+  "description": "Add a [Venue Year] prefix to new items in My Library and look up published arXiv papers in OpenAlex.",
   "applications": {
     "zotero": {
       "id": "venue-year-prefix@local.zotero",

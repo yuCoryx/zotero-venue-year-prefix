@@ -1,5 +1,17 @@
 "use strict";
 
+function arxivReference({doi, url, extra, archiveID = ""}) {
+  return (doi.trim().match(/^(?:https?:\/\/doi\.org\/)?10\.48550\/arxiv\.(\S+)$/i)
+    || url.trim().match(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/([^?#]+)/i)
+    || archiveID.match(/^\s*arxiv:\s*(\S+)/i)
+    || extra.match(/^\s*arxiv:\s*(\S+)/im))?.[1] || "";
+}
+
+function arxivLookupID(metadata) {
+  const id = arxivReference(metadata).replace(/(?:v\d+)?(?:\.pdf)?$/i, "").toLowerCase();
+  return /^(?:\d{2}(?:0[1-9]|1[0-2])\.\d{4,5}|[a-z][a-z.-]*\/\d{7})$/.test(id) ? id : "";
+}
+
 var venueYearTitle = (() => {
   const yearPattern = /\b(?:19|20)\d{2}\b/;
   const prefixPattern = /^\s*[\[【［][^\]】］\r\n]*\b(?:19|20)\d{2}\b[^\]】］\r\n]*[\]】］]/;
@@ -74,10 +86,8 @@ var venueYearTitle = (() => {
     return venue && !/[\[\]【】]/.test(venue) ? venue + " " + year : "";
   }
 
-  function arxivLabel({archive, repository, publication, doi, url, extra, date}) {
-    const identifier = (doi.match(/^(?:https?:\/\/doi\.org\/)?10\.48550\/arxiv\.(\S+)$/i)
-      || url.match(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/([^?#]+)/i)
-      || extra.match(/^\s*arxiv:\s*(\S+)/im))?.[1];
+  function arxivLabel({archive, repository, publication, doi, url, extra, archiveID, date}) {
+    const identifier = arxivReference({doi, url, extra, archiveID});
     const archiveNamed = [archive, repository, publication].some(value => /^arxiv(?:\.org)?$/i.test(value));
     if (!identifier && !archiveNamed) return "";
     const numeric = /^(\d{2})(?:0[1-9]|1[0-2])\.\d{4,5}(?:v\d+)?(?:\.pdf)?$/i.exec(identifier || "");
@@ -86,7 +96,7 @@ var venueYearTitle = (() => {
   }
 
   return function ({title = "", type = "", date = "", conference = "", proceedings = "", publication = "",
-                    doi = "", url = "", archive = "", repository = "", extra = ""}) {
+                    doi = "", url = "", archive = "", archiveID = "", repository = "", extra = ""}) {
     if (!title.trim() || prefixPattern.test(title)) return "";
     const conferencePaper = type === "conferencePaper";
     const namedProceedings = /\b(?:proceedings of|findings of|international conference on|advances in neural information processing systems)\b/i;
@@ -98,7 +108,55 @@ var venueYearTitle = (() => {
         || namedConference(publication.trim(), date, false)
       ))
       || (type === "journalArticle" && namedProceedings.test(publication) && namedConference(publication.trim(), date, false));
-    const label = published || arxivLabel({archive, repository, publication, doi, url, extra, date});
+    const label = published || arxivLabel({archive, repository, publication, doi, url, extra, archiveID, date});
     return label ? "[" + label + "] " + title : "";
   };
 })();
+
+function normalizedWords(value) {
+  return (typeof value === "string" ? value : "").normalize("NFKD").replace(/\p{M}/gu, "")
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function firstAuthorNames(work) {
+  const first = work?.authorships?.[0];
+  return [first?.raw_author_name, first?.author?.display_name].filter(name => typeof name === "string")
+    .map(name => normalizedWords(name.split(",").reverse().join(" ")));
+}
+
+function formatPublishedWork(work, title) {
+  const location = work?.primary_location;
+  if (location?.version !== "publishedVersion" || location.source?.type !== "conference"
+      || !Number.isInteger(work.publication_year)) return "";
+  // shortcut: inspect only the primary source, expand if OpenAlex lists conferences as secondary sources.
+  return venueYearTitle({
+    title,
+    type: "conferencePaper",
+    date: String(work.publication_year),
+    conference: location.source.display_name || "",
+    doi: location.doi || "",
+    url: location.landing_page_url || ""
+  });
+}
+
+async function findPublishedTitle({id, title, firstAuthor}, getJSON) {
+  const fields = "title,publication_year,primary_location,authorships";
+  const work = await getJSON("works/doi:10.48550/arxiv." + id + "?select=" + fields);
+  const publishedTitle = formatPublishedWork(work, title);
+  if (publishedTitle) return publishedTitle;
+
+  const searchTitle = normalizedWords(work?.title || title);
+  const authorNames = new Set([normalizedWords(firstAuthor), ...firstAuthorNames(work)].filter(Boolean));
+  if (!searchTitle || !authorNames.size) return "";
+
+  const response = await getJSON("works?filter=type:conference-paper&per_page=8&select=" + fields
+    + "&search=" + encodeURIComponent(searchTitle));
+  const matches = new Set();
+  for (const candidate of Array.isArray(response?.results) ? response.results : []) {
+    if (normalizedWords(candidate?.title) !== searchTitle
+        || !firstAuthorNames(candidate).some(name => authorNames.has(name))) continue;
+    const candidateTitle = formatPublishedWork(candidate, title);
+    if (candidateTitle) matches.add(candidateTitle);
+  }
+  return matches.size === 1 ? matches.values().next().value : "";
+}
