@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Venue Year Prefix",
-  "version": "1.1.0",
-  "description": "Add a [Venue Year] prefix to new items in My Library and look up published arXiv papers in OpenAlex.",
+  "version": "1.2.0",
+  "description": "OpenAlex publication lookup with a sidebar venue/year editor and offline CCF autocomplete.",
   "applications": {
     "zotero": {
       "id": "venue-year-prefix@local.zotero",
