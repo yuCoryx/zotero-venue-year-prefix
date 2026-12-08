@@ -1,5 +1,8 @@
 # 🦉 Zotero Venue Year Prefix
 
+[![English](https://img.shields.io/badge/English-5945A8?style=for-the-badge)](README.md)
+[![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-596477?style=for-the-badge)](README.zh-CN.md)
+
 A Zotero 10.0.x add-on that prefixes newly added titles with the publication venue and year.
 
 ## ✨ Example
@@ -26,10 +29,6 @@ This example shows the result of importing a [paper from the EMNLP 2025 proceedi
 - The OpenAlex requests send the public arXiv ID and, if needed, the paper title. Author matching runs locally. If OpenAlex is unavailable or the match is inconclusive, the add-on uses the arXiv prefix.
 - Checks regular items added to **My Library** after activation, on import and subsequent edits. A confirmed venue can replace an `[arXiv Year]` prefix. Other existing year prefixes are preserved.
 - Saves the prefix in Zotero's **Title** field, so the title shown in citations and exports can include the prefix.
-
-## 🌱 中文说明
-
-适用于 Zotero 10.0.x。「我的文库」中新加入的 arXiv 条目会优先使用已有的会议信息。缺少会议信息时，插件按 arXiv ID 查询 OpenAlex，必要时用标题补查，并在本地核对标题和第一作者。确认正式会议收录后，使用会议和发表年份，例如 LoRA 的 `[ICLR 2022]`。未查到、结果不明确或网络不可用时，使用 `[arXiv 年份]`。前缀写入 Zotero 的「标题」字段。
 
 ## Build and test
 
